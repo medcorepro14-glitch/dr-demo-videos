@@ -1,126 +1,142 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import {
+  AbsoluteFill,
+  Img,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+} from 'remotion';
 
 export const DrDemoVideo: React.FC = () => {
   const frame = useCurrentFrame();
-  const { width, height } = useVideoConfig();
 
-  // Movimiento de Dr. Demo caminando desde el borde hacia el monitor ECG
-  const doctorX = interpolate(frame, [0, 90, 210, 300], [-120, 180, 180, 240], {
+  // Zoom muy sutil de cámara para dar sensación cinematográfica
+  const scale = interpolate(frame, [0, 300], [1, 1.04], {
     extrapolateRight: 'clamp',
   });
 
   // Desplazamiento horizontal continuo del trazado ECG
-  const ecgShift = (frame * 6) % 400;
+  const ecgShift = (frame * 4.5) % 260;
 
-  // Texto que aparece progresivamente
-  const titleOpacity = interpolate(frame, [15, 45], [0, 1], { extrapolateRight: 'clamp' });
-  const calloutOpacity = interpolate(frame, [100, 130], [0, 1], { extrapolateRight: 'clamp' });
+  // Línea de barrido vertical que recorre la pantalla del ECG
+  const scanX = (frame * 6) % 360;
+
+  // Pulso rítmico del indicador de frecuencia (78 BPM ≈ cada 23 frames a 30 fps)
+  const beatPulse = Math.sin((frame / 23) * Math.PI * 2);
+  const glowOpacity = interpolate(beatPulse, [-1, 1], [0.4, 1]);
+
+  // Parpadeo muy leve típico de un monitor CRT real
+  const crtFlicker = 0.97 + Math.sin(frame * 1.3) * 0.03;
 
   return (
     <AbsoluteFill
       style={{
         backgroundColor: '#050b18',
-        color: '#22d3ee',
-        fontFamily: 'monospace',
-        padding: 60,
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        justifyContent: 'center',
+        alignItems: 'center',
+        overflow: 'hidden',
       }}
     >
-      {/* Cabecera estilo monitor retro */}
-      <div style={{ opacity: titleOpacity, textAlign: 'center', marginTop: 80 }}>
-        <div style={{ fontSize: 32, color: '#fbbf24', letterSpacing: 4 }}>
-          MEDCORE PRO // RITMOECG
-        </div>
-        <h1 style={{ fontSize: 64, color: '#22d3ee', margin: '20px 0' }}>
-          RITMO SINUSAL NORMAL
-        </h1>
-        <div style={{ fontSize: 36, color: '#34d399' }}>FC: 75 LPM • REGULAR</div>
-      </div>
-
-      {/* Monitor ECG procedural */}
+      {/* Contenedor principal con tu imagen real */}
       <div
         style={{
-          backgroundColor: '#081124',
-          border: '6px solid #22d3ee',
-          borderRadius: 24,
-          padding: 30,
-          height: 420,
           position: 'relative',
-          overflow: 'hidden',
-          boxShadow: '0 0 40px rgba(34, 211, 238, 0.25)',
+          width: 1080,
+          height: 1080,
+          transform: `scale(${scale})`,
+          filter: `brightness(${crtFlicker})`,
         }}
       >
-        <svg width={width - 180} height={340} viewBox="0 0 800 300">
-          {/* Cuadrícula de fondo */}
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(34,211,238,0.15)" strokeWidth="2" />
-            </pattern>
-          </defs>
-          <rect width="800" height="300" fill="url(#grid)" />
-
-          {/* Trazado ECG en movimiento */}
-          <g transform={`translate(${-ecgShift}, 0)`}>
-            {[0, 400, 800].map((offset) => (
-              <path
-                key={offset}
-                d={`M ${offset} 180 L ${offset + 80} 180 Q ${offset + 100} 140 ${offset + 120} 180 L ${offset + 150} 180 L ${offset + 165} 210 L ${offset + 185} 60 L ${offset + 205} 240 L ${offset + 220} 180 L ${offset + 260} 180 Q ${offset + 295} 120 ${offset + 330} 180 L ${offset + 400} 180`}
-                fill="none"
-                stroke="#34d399"
-                strokeWidth="8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            ))}
-          </g>
-        </svg>
-      </div>
-
-      {/* Zona inferior: Dr. Demo pixel-art + cuadro de diálogo */}
-      <div style={{ position: 'relative', height: 500, marginBottom: 120 }}>
-        {/* Globo de diálogo clínico */}
-        <div
+        <Img
+          src={staticFile('dr-demo-monitor.png')}
           style={{
-            opacity: calloutOpacity,
-            backgroundColor: '#081124',
-            border: '4px solid #fbbf24',
-            borderRadius: 16,
-            padding: '28px 36px',
-            fontSize: 34,
-            color: '#f8fafc',
-            lineHeight: 1.4,
-            marginBottom: 40,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
           }}
-        >
-          <strong style={{ color: '#fbbf24' }}>Dr. Demo:</strong> Onda P positiva en DII antes de cada QRS. Intervalo PR normal y ritmo regular.
-        </div>
+        />
 
-        {/* Personaje Dr. Demo (estilo sprite retro simplificado) */}
+        {/* Ventana del monitor ECG animada sobre la imagen */}
         <div
           style={{
             position: 'absolute',
-            bottom: 0,
-            left: doctorX,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
+            left: '21%',
+            top: '39%',
+            width: '32%',
+            height: '24%',
+            overflow: 'hidden',
+            pointerEvents: 'none',
           }}
         >
-          {/* Cabeza */}
-          <div style={{ width: 90, height: 90, backgroundColor: '#fde68a', border: '6px solid #040914', borderRadius: 12 }} />
-          {/* Bata médica */}
-          <div style={{ width: 120, height: 150, backgroundColor: '#f8fafc', border: '6px solid #040914', borderRadius: 8, marginTop: -6, position: 'relative' }}>
-            <div style={{ width: 24, height: 24, backgroundColor: '#22d3ee', position: 'absolute', top: 20, right: 20, borderRadius: 4 }} />
-          </div>
-          {/* Piernas */}
-          <div style={{ display: 'flex', gap: 20 }}>
-            <div style={{ width: 32, height: 60, backgroundColor: '#1e293b', border: '5px solid #040914' }} />
-            <div style={{ width: 32, height: 60, backgroundColor: '#1e293b', border: '5px solid #040914' }} />
-          </div>
+          {/* Trazado ECG verde fosforescente animado */}
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 360 200"
+            preserveAspectRatio="none"
+            style={{
+              filter: `drop-shadow(0 0 8px rgba(52, 211, 153, ${glowOpacity}))`,
+            }}
+          >
+            <g transform={`translate(${-ecgShift}, 0)`}>
+              {[0, 260, 520].map((offset) => (
+                <path
+                  key={offset}
+                  d={`M ${offset} 120 L ${offset + 45} 120 Q ${offset + 58} 92 ${offset + 72} 120 L ${offset + 95} 120 L ${offset + 106} 142 L ${offset + 120} 38 L ${offset + 134} 165 L ${offset + 146} 120 L ${offset + 178} 120 Q ${offset + 202} 78 ${offset + 225} 120 L ${offset + 260} 120`}
+                  fill="none"
+                  stroke="#34d399"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ))}
+            </g>
+
+            {/* Línea de barrido vertical */}
+            <line
+              x1={scanX}
+              y1="0"
+              x2={scanX}
+              y2="200"
+              stroke="rgba(34, 211, 238, 0.75)"
+              strokeWidth="2"
+            />
+          </svg>
         </div>
+
+        {/* Efecto de líneas de escaneo CRT sutiles sobre toda la imagen */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            backgroundImage:
+              'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0px, rgba(0, 0, 0, 0.14) 2px, transparent 2px, transparent 4px)',
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
+
+      {/* Subtítulo clínico inferior */}
+      <div
+        style={{
+          position: 'absolute',
+          bottom: 120,
+          left: 60,
+          right: 60,
+          backgroundColor: 'rgba(8, 17, 36, 0.92)',
+          border: '4px solid #22d3ee',
+          borderRadius: 16,
+          padding: '28px 36px',
+          fontFamily: 'monospace',
+          color: '#f8fafc',
+          fontSize: 34,
+          lineHeight: 1.4,
+          textAlign: 'center',
+          boxShadow: '0 0 28px rgba(34, 211, 238, 0.25)',
+        }}
+      >
+        <strong style={{ color: '#fbbf24' }}>DR. DEMO:</strong> Ritmo sinusal
+        normal a 78 LPM. Onda P positiva antes de cada complejo QRS.
       </div>
     </AbsoluteFill>
   );
