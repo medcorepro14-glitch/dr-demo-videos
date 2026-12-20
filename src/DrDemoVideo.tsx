@@ -48,7 +48,7 @@ export const DrDemoVideo: React.FC = () => {
         }}
       >
         <Img
-          src={staticFile('dr-demo-monitor.png')}
+          src={staticFile('Gemini_Generated_Image_263cc6257d9cfab5.jpeg')}
           style={{
             width: '100%',
             height: '100%',
