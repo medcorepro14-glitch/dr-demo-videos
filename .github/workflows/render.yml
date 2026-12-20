@@ -18,9 +18,6 @@ jobs:
       - name: Instalar dependencias de Remotion
         run: npm install
 
-      - name: Instalar navegador para renderizado
-        run: npx remotion browser ensure
-
       - name: Renderizar video MP4
         run: npm run build
 
